@@ -1,10 +1,10 @@
 # Secrets — never commit
-tunnel.json
-certs/
-data/
+/tunnel.json
+/certs/
+/data/
 
 # Downloaded tool binaries (setup_internet.sh / setup_ngrok.sh fetch them)
-bin/
+/bin/
 
 # Python / OS / editor junk
 __pycache__/
