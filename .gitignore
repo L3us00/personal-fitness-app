@@ -1,0 +1,15 @@
+# Secrets — never commit
+tunnel.json
+certs/
+data/
+
+# Downloaded tool binaries (setup_internet.sh / setup_ngrok.sh fetch them)
+bin/
+
+# Python / OS / editor junk
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.vscode/
+node_modules/
