@@ -3,7 +3,8 @@
   <a href="#features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#install">Install</a> ·
-  <a href="FUTURE_UPDATES.md">Future updates</a>
+  <a href="FUTURE_UPDATES.md">Future updates</a> ·
+  <a href="#license">License</a>
 </p>
 
 # Recomp
@@ -223,6 +224,25 @@ Runtime files, which git ignores: `data/` holds accounts, state, backups and pho
 The full plan, with how it works and both user flows, is in **[Future updates](FUTURE_UPDATES.md)**.
 
 ---
+
+## License
+
+**Free for personal and non-commercial use. Commercial use is not allowed.**
+
+Recomp is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+
+You may:
+- use, study and modify the code for personal, hobby, research or educational purposes;
+- share it, with or without changes, as long as you include the license and the copyright notice.
+
+Without written permission from the author, you may not:
+- sell it, or sell access to it;
+- offer it as a paid or ad-supported service;
+- use it inside a business or for any other commercial purpose.
+
+For commercial licensing, open an issue or contact the author on GitHub.
+
+The license covers Recomp's own code. Third-party content keeps its own terms (see Credits).
 
 ## Credits
 - **Exercise photos:** [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain / Unlicense).

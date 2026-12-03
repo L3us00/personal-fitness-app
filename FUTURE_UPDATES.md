@@ -3,7 +3,8 @@
   <a href="README.md#features">Features</a> ·
   <a href="README.md#how-it-works">How it works</a> ·
   <a href="README.md#install">Install</a> ·
-  <b>Future updates</b>
+  <b>Future updates</b> ·
+  <a href="README.md#license">License</a>
 </p>
 
 # Future updates
