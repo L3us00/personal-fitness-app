@@ -207,16 +207,9 @@ Runtime files, which git ignores: `data/` holds accounts, state, backups and pho
 
 ## Roadmap
 
-### Food photos: portion size from a picture *(in development)*
-Logging food by weight needs a kitchen scale, which you don't have when eating out. The next feature estimates **grams per food from a single photo of the plate**. It's being built separately and isn't part of this version yet. Its parts:
+**Next: Food photos, grams from a picture** *(in development, working prototype)*. Take one photo of a plate when eating out, with no kitchen scale, and get grams per food. The phone's AR, a printed marker or a bank card provides the scale. You correct the food outlines, and a model estimates the weights.
 
-- **Scale reference:** a photo alone can't tell a big plate far away from a small plate up close. Three options:
-  - the phone's AR session (WebXR + ARCore) measures the camera's height above the table and reads the lens intrinsics;
-  - a printed ArUco marker;
-  - any bank card on the table.
-- **Guided capture:** the shutter stays locked until the phone is level (≤ 5° tilt). Sharpness is checked after each shot and GPS data is stripped.
-- **Review step:** a segmentation model outlines each food. You correct food types and paint or erase regions, then a regression model returns grams per food with a range.
-- **Training-data collection:** a guided flow for building the dataset. Photos are taken as foods are added one by one with weighed grams, and the result exports as a zip in the model's format.
+The full design, what's built so far, test results and open questions are in **[FUTURE_UPDATES.md](FUTURE_UPDATES.md)**.
 
 ---
 
