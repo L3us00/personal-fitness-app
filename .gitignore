@@ -1,15 +1,23 @@
-# Secrets — never commit
+# Private: never commit
 /tunnel.json
+/tunnel.json.bak
 /certs/
 /data/
+/model.json
 
-# Downloaded tool binaries (setup_internet.sh / setup_ngrok.sh fetch them)
+# Downloaded tunnel programs (tools/setup_tunnel.py fetches them)
 /bin/
+
+# Personal notes kept out of the public repo
+/body_recomposition_programme.md
+/capture_app_spec.md
 
 # Python / OS / editor junk
 __pycache__/
 *.pyc
 *.log
 .DS_Store
+Thumbs.db
 .vscode/
+.idea/
 node_modules/

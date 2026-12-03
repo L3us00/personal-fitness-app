@@ -2,14 +2,15 @@
 """
 Recomp — personal body-recomposition web app server.
 
-Zero dependencies (Python 3 standard library + the `openssl` CLI; optional `cloudflared`).
+No third-party packages: Python 3.9+ standard library only. Optional extras:
+`openssl` (HTTPS on the home network) and `ngrok` / `cloudflared` (access from anywhere).
 
   * Serves the PWA in ./public
   * Accounts in ./data/users/<id>/ (state.json, daily backups, photos). Personal link: /?u=<id>&k=<secret key>
   * HTTP 8080 + HTTPS 8443 on the home network (self-made certificate in ./certs)
-  * Internet access from anywhere via a Cloudflare tunnel when bin/cloudflared exists (./setup_internet.sh)
+  * Internet access through a tunnel when bin/ngrok or bin/cloudflared exists (tools/setup_tunnel.py)
 
-Usage:  python3 server.py [--links] [--create-account NAME] [--no-tunnel]
+Usage:  python3 server.py [--open] [--links] [--local-link] [--create-account NAME [--admin]] [--no-tunnel]
 """
 import argparse
 import base64
@@ -40,6 +41,8 @@ PHOTOS = os.path.join(DATA, "photos")
 BACKUPS = os.path.join(DATA, "backups")
 CERTS = os.path.join(ROOT, "certs")
 STATE_FILE = os.path.join(DATA, "state.json")
+PYCMD = "py" if os.name == "nt" else "python3"   # how to run Python on this OS, for printed hints
+HTTPS_ON = {"on": False}
 
 MAX_BODY = 25 * 1024 * 1024  # 25 MB
 state_lock = threading.Lock()
@@ -61,6 +64,8 @@ def lan_ips():
     except OSError:
         pass
     try:
+        if os.name == "nt" or sys.platform == "darwin":
+            raise OSError("no `hostname -I` here")
         out = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=3).stdout
         for ip in out.split():
             if re.match(r"^\d+\.\d+\.\d+\.\d+$", ip) and not ip.startswith(("172.17.", "172.18.", "172.19.", "172.2")):
@@ -82,8 +87,11 @@ def primary_ip():
         return ips[0] if ips else "127.0.0.1"
 
 
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # Windows: don't flash console windows
+
+
 def run(cmd):
-    subprocess.run(cmd, check=True, capture_output=True)
+    subprocess.run(cmd, check=True, capture_output=True, creationflags=NO_WINDOW)
 
 
 def ensure_certs():
@@ -159,6 +167,7 @@ def read_account(slug):
 
 def create_account(name, invited_by=None):
     """Create (or return existing) account for a display name. Returns (slug, created)."""
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", (name.strip().splitlines() or ["Me"])[0]).strip()[:60] or "Me"
     slug = slugify(name)
     if read_account(slug):
         return slug, False
@@ -237,9 +246,13 @@ def write_links(http_port, https_port):
     lines = ["Recomp personal links (keep private: anyone with a link can open that account)", ""]
     for acc in all_accounts():
         lines.append(f"{acc['name']}")
+        lines.append(f"  This computer:       {personal_link(acc, f'http://localhost:{http_port}')}")
         if PUBLIC_URL["url"]:
             lines.append(f"  Anywhere (internet): {personal_link(acc, PUBLIC_URL['url'])}")
-        lines.append(f"  Home Wi-Fi (HTTPS):  {personal_link(acc, f'https://{ip}:{https_port}')}")
+        if HTTPS_ON["on"] or os.path.exists(os.path.join(CERTS, "server.crt")):
+            lines.append(f"  Home Wi-Fi (HTTPS):  {personal_link(acc, f'https://{ip}:{https_port}')}")
+        else:
+            lines.append(f"  Home Wi-Fi:          {personal_link(acc, f'http://{ip}:{http_port}')}")
         lines.append("")
     os.makedirs(DATA, exist_ok=True)
     with open(LINKS_FILE, "w", encoding="utf-8") as fh:
@@ -314,7 +327,9 @@ class Handler(SimpleHTTPRequestHandler):
     def link_base(self):
         if PUBLIC_URL["url"]:
             return PUBLIC_URL["url"]
-        return f"https://{primary_ip()}:{self.server.app_ports[1]}"
+        if HTTPS_ON["on"]:
+            return f"https://{primary_ip()}:{self.server.app_ports[1]}"
+        return f"http://{primary_ip()}:{self.server.app_ports[0]}"
 
     def uq(self, u):
         return f"?u={u}&k={ensure_key(u)}" if u else ""
@@ -534,9 +549,10 @@ class Handler(SimpleHTTPRequestHandler):
 # --------------------------------------------------------------------------- internet tunnel (Cloudflare)
 
 def find_bin(name):
-    local = os.path.join(ROOT, "bin", name)
-    if os.path.isfile(local) and os.access(local, os.X_OK):
-        return local
+    for exe in (name + ".exe", name) if os.name == "nt" else (name,):
+        local = os.path.join(ROOT, "bin", exe)
+        if os.path.isfile(local) and os.access(local, os.X_OK):
+            return local
     return shutil.which(name)
 
 
@@ -567,7 +583,7 @@ def run_tunnel(http_port, https_port):
     provider = conf.get("provider") or ("cloudflare" if conf.get("token") else ("ngrok" if conf.get("authtoken") else "quick"))
     exe = find_bin("ngrok" if provider == "ngrok" else "cloudflared")
     if not exe:
-        print(f"  [internet] {'ngrok' if provider == 'ngrok' else 'cloudflared'} not installed — see README (Use it from anywhere).", flush=True)
+        print("  [internet] off (optional; see README: Use it from anywhere)", flush=True)
         return
     backoff = 5
     while True:
@@ -581,7 +597,8 @@ def run_tunnel(http_port, https_port):
             cmd = [exe, "tunnel", "--no-autoupdate", "run", "--token", conf["token"]]
         else:
             cmd = [exe, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{http_port}"]
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=env)
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=env,
+                                encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
         for line in proc.stderr:
             if provider == "quick":
                 m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
@@ -609,12 +626,37 @@ def run_tunnel(http_port, https_port):
 
 # --------------------------------------------------------------------------- main
 
-def serve(port, ports, ssl_ctx=None, host="0.0.0.0"):
+def make_server(port, ports, ssl_ctx=None, host="0.0.0.0"):
     httpd = ThreadingHTTPServer((host, port), Handler)
     httpd.app_ports = ports
     if ssl_ctx:
         httpd.socket = ssl_ctx.wrap_socket(httpd.socket, server_side=True)
-    httpd.serve_forever()
+    return httpd
+
+
+def owner_account():
+    """The account the installer made (the admin), else the first one."""
+    accs = all_accounts()
+    return next((a for a in accs if a.get("admin")), accs[0] if accs else None)
+
+
+def local_link(http_port):
+    acc = owner_account()
+    return personal_link(acc, f"http://localhost:{http_port}") if acc else f"http://localhost:{http_port}/"
+
+
+def setup_console():
+    """Windows consoles may not speak UTF-8, and pythonw has no console at all."""
+    if sys.stdout is None or sys.stderr is None:   # pythonw.exe (auto-start on Windows): log to a file
+        os.makedirs(DATA, exist_ok=True)
+        log = open(os.path.join(DATA, "server.log"), "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def main():
@@ -622,10 +664,14 @@ def main():
     ap.add_argument("--http-port", type=int, default=int(os.environ.get("RECOMP_HTTP_PORT", 8080)))
     ap.add_argument("--https-port", type=int, default=int(os.environ.get("RECOMP_HTTPS_PORT", 8443)))
     ap.add_argument("--create-account", metavar="NAME", help="create an account and print its personal links, then exit")
+    ap.add_argument("--admin", action="store_true", help="with --create-account: the new account is the owner (can invite people)")
     ap.add_argument("--links", action="store_true", help="print everyone's personal links, then exit")
+    ap.add_argument("--local-link", action="store_true", help="print the owner's link for this computer, then exit")
+    ap.add_argument("--open", action="store_true", help="open the app in the browser once the server is up")
     ap.add_argument("--make-admin", metavar="ID", help="let this account invite people from anywhere, then exit")
     ap.add_argument("--no-tunnel", action="store_true", help="don't open the internet tunnel")
     args = ap.parse_args()
+    setup_console()
     if os.path.exists(LINKS_FILE):  # remember last public address for --links
         m = re.search(r"Anywhere \(internet\): (https://[^/\s]+)", open(LINKS_FILE, encoding="utf-8").read())
         if m:
@@ -633,6 +679,11 @@ def main():
     if args.create_account:
         slug, created = create_account(args.create_account.strip())
         ensure_key(slug)
+        if args.admin:
+            acc = read_account(slug)
+            acc["admin"] = True
+            with open(os.path.join(USERS, slug, "account.json"), "w", encoding="utf-8") as fh:
+                json.dump(acc, fh, ensure_ascii=False)
         print(("Created" if created else "Already exists") + f": {read_account(slug)['name']}\n")
         print(write_links(args.http_port, args.https_port))
         return
@@ -647,6 +698,9 @@ def main():
         return
     if args.links:
         print(write_links(args.http_port, args.https_port))
+        return
+    if args.local_link:
+        print(local_link(args.http_port))
         return
     PUBLIC_URL["url"] = None
     os.makedirs(USERS, exist_ok=True)
@@ -663,20 +717,36 @@ def main():
     except Exception as e:
         print("[certs] HTTPS disabled:", e)
 
-    threads = [threading.Thread(target=serve, args=(args.http_port, ports), daemon=True)]
+    try:
+        servers = [make_server(args.http_port, ports)]
+    except OSError as e:
+        if args.open:
+            import webbrowser
+            webbrowser.open(local_link(args.http_port))
+            print(f"\n  Recomp is already running (port {args.http_port} is in use). Opened it in your browser.")
+            return
+        sys.exit(f"\n  Port {args.http_port} is in use ({e.strerror}). Is Recomp already running?")
     if ssl_ctx:
-        threads.append(threading.Thread(target=serve, args=(args.https_port, ports, ssl_ctx), daemon=True))
+        try:
+            servers.append(make_server(args.https_port, ports, ssl_ctx))
+            HTTPS_ON["on"] = True
+        except OSError as e:
+            print(f"[https] port {args.https_port} is busy ({e.strerror}); HTTPS off")
+    threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in servers]
     if not args.no_tunnel:
         threads.append(threading.Thread(target=run_tunnel, args=(args.http_port, args.https_port), daemon=True))
     for t in threads:
         t.start()
 
     ip = primary_ip()
-    print("\n  Recomp is running\n")
-    print(f"  On this PC:        http://localhost:{args.http_port}")
-    print(f"  Home Wi-Fi:        http://{ip}:{args.http_port}  ·  https://{ip}:{args.https_port}")
-    print(f"  Personal links:    python3 server.py --links   (also in data/links.txt)\n", flush=True)
+    print("\n  Recomp is running  (Ctrl+C to stop)\n")
+    print(f"  This computer:     http://localhost:{args.http_port}")
+    print(f"  Home Wi-Fi:        http://{ip}:{args.http_port}" + (f"  ·  https://{ip}:{args.https_port}" if HTTPS_ON["on"] else ""))
+    print(f"  Personal links:    {PYCMD} server.py --links   (also in data/links.txt)\n", flush=True)
     write_links(args.http_port, args.https_port)
+    if args.open:
+        import webbrowser
+        webbrowser.open(local_link(args.http_port))
     try:
         while True:
             time.sleep(3600)

@@ -1,5 +1,5 @@
 // Workout programme generator: equipment (gym / home / minimal) × focus (balanced / glutes / upper) → templates A, B, C.
-// Home + balanced reproduces the original programme exactly (body_recomposition_programme.md).
+// Home + balanced reproduces the original hand-written programme exactly (data-plan.js).
 //
 // Evidence used for the sex-based defaults (the user can always change the focus):
 //  - Men and women gain muscle at the same relative rate on the same programme; women gain relatively more

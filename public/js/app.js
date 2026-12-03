@@ -164,7 +164,7 @@ view('more', () => {
       ${HOSTED ? hostedAccountCard() : ''}
       ${ui.account?.admin ? inviteCard() : ''}
       <div class="card" ${HOSTED ? 'hidden' : ''}><div class="card-h"><h3>${icon('globe', 18)} My account link</h3>${USER ? `<span class="pill accent">${esc(USER)}</span>` : '<span class="pill">no account</span>'}</div>
-        ${USER ? `<p class="muted small">${lanInfo?.publicUrl ? 'Works on any network — mobile data or any Wi-Fi.' : 'Internet link not active yet (run setup_internet.sh on the PC) — this one works on your home Wi-Fi.'} Keep it private: the link is the password.</p>
+        ${USER ? `<p class="muted small">${lanInfo?.publicUrl ? 'Works on any network — mobile data or any Wi-Fi.' : 'Internet link not active yet (optional: run tools/setup_tunnel.py on the PC) — this one works on your home Wi-Fi.'} Keep it private: the link is the password.</p>
         <div class="linkbox tnum" id="acct-link">${esc(accountLink())}</div>
         <div class="row gap-s mt-s"><button class="btn primary grow sm" data-a="copy-link">${icon('copy', 16)} Copy link</button><button class="btn ghost sm" data-a="account-sheet">Switch</button></div>`
       : `<p class="muted small">Create a personal account to get your own link (handy if family also uses this app).</p><button class="btn primary full mt-s sm" data-a="account-sheet">Create my account</button>`}</div>
@@ -263,7 +263,7 @@ A['copy-link'] = async () => {
 A['account-sheet'] = () => {
   sheet(`<h3 class="sheet-title">${USER ? 'Switch or create account' : 'Create my account'}</h3>
     <p class="muted small">Each account has its own workouts, food logs and photos on the PC. Enter a name to open (or create) that account.</p>
-    <label class="label mt">Name</label><input class="input" data-name placeholder="e.g. Liew Zi Yi" value="">
+    <label class="label mt">Name</label><input class="input" data-name placeholder="e.g. Alex Tan" value="">
     <button class="btn primary full mt" data-ok>Open account</button>`, {
     onMount: (b, close) => b.querySelector('[data-ok]').onclick = async () => {
       const name = b.querySelector('[data-name]').value.trim();
@@ -409,7 +409,7 @@ view('install', () => {
     html: `${standalone ? `<div class="card note-ok">${icon('check', 18)} You're using the installed app.</div>` : ''}
       ${deferredPrompt ? `<button class="btn primary full mb" data-a="install">${icon('download', 18)} Install Recomp</button>` : ''}
       <div class="card"><h3>${icon('globe', 18)} 1 · Open your personal link</h3>
-        ${pub ? `<p class="muted small">Works from anywhere — mobile data or any Wi-Fi. No certificate needed.</p>` : `<div class="hint">${icon('info', 16)}<span>The internet link isn't active yet. On the PC run <code>./setup_internet.sh</code> once — then this page shows a link that works from anywhere.</span></div>`}
+        ${pub ? `<p class="muted small">Works from anywhere — mobile data or any Wi-Fi. No certificate needed.</p>` : `<div class="hint">${icon('info', 16)}<span>The internet link isn't active yet. On the PC run <code>tools/setup_tunnel.py</code> once (see the README) — then this page shows a link that works from anywhere.</span></div>`}
         ${link ? `<div class="linkbox tnum mt-s" id="acct-link">${esc(link)}</div><button class="btn ghost full mt-s sm" data-a="copy-link">${icon('copy', 16)} Copy link</button>` : '<p class="muted small mt-s">Create your account first (More → My account link).</p>'}
         <p class="muted small mt-s">Send it to your phone (e.g. WhatsApp it to yourself) and open it in <b>Chrome</b> (Android) or <b>Safari</b> (iPhone).</p></div>
       <div class="card"><h3>2 · Add to home screen</h3>

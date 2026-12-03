@@ -1,4 +1,4 @@
-// Programme data derived from body_recomposition_programme.md (+ a few recommended additions, marked optional).
+// The original hand-written home-dumbbell programme (+ a few recommended additions, marked optional).
 
 const ex = (id, sets, min, max, extra = {}) => ({ id, sets, min, max, ...extra });
 
