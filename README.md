@@ -1,4 +1,15 @@
+<p align="center">
+  <b>Overview</b> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#install">Install</a> ·
+  <a href="FUTURE_UPDATES.md">Future updates</a>
+</p>
+
 # Recomp
+
+> [!TIP]
+> **Coming next: Food photos.** Take a photo of your plate when eating out and get grams per food, with no kitchen scale. A working prototype is built and the weight model is in training. See **[Future updates →](FUTURE_UPDATES.md)**
 
 **A self-hosted fitness coach for body recomposition: losing fat while keeping or building muscle.**
 It plans your training, logs your workouts and meals, and adjusts your calorie targets each week based on how your body actually responds.
@@ -209,7 +220,7 @@ Runtime files, which git ignores: `data/` holds accounts, state, backups and pho
 
 **Next: Food photos, grams from a picture** *(in development, working prototype)*. Take one photo of a plate when eating out, with no kitchen scale, and get grams per food. The phone's AR, a printed marker or a bank card provides the scale. You correct the food outlines, and a model estimates the weights.
 
-The full design, what's built so far, test results and open questions are in **[FUTURE_UPDATES.md](FUTURE_UPDATES.md)**.
+The full plan, with how it works and both user flows, is in **[Future updates](FUTURE_UPDATES.md)**.
 
 ---
 
