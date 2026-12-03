@@ -70,7 +70,7 @@ Recomp is an installable phone app (PWA) served from your own computer. There's 
 - **Monthly check-in:** re-asks the setup questions plus hunger, energy and recovery. It can suggest a deload week, shorter sessions or a programme switch.
 
 ### Progress
-- 7-day average weight trend with a goal ETA, plus waist, strength (estimated 1RM), nutrition and progress-photo history.
+- 7-day average weight trend with a goal ETA, plus waist, strength (estimated 1RM) and progress-photo history.
 - **Ranked:** a strength rank per muscle group (Iron → Champion). Your lifts are compared with population standards for your sex, bodyweight and age, and the rank decays if you stop training.
 
 ### Multi-user

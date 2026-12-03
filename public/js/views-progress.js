@@ -1,20 +1,22 @@
-// Progress: weight trend + calorie coach, waist, strength, nutrition history, progress photos, timeline.
+// Progress: weight trend + calorie coach, waist, strength, progress photos, timeline.
 import {
   store, save, api, HOSTED, todayKey, addDays, daysBetween, weekStart, parseKey, fmtDate, MON, weightSeries, waistSeries, weightAvg,
-  avgWeightAround, weightTrend, exerciseHistory, totals, foodOn, fmtKg, tdee, energyPlan, isWeighted, setVolume
+  avgWeightAround, weightTrend, exerciseHistory, fmtKg, tdee, energyPlan, isWeighted, setVolume
 } from './store.js';
 import { EX } from './data-exercises.js';
 import { TIMELINE } from './data-plan.js';
 import { ui, A, C, view, go, render } from './core.js';
-import { esc, icon, sheet, toast, confirmSheet, lineChart, barChart, num, fmt, bar } from './ui.js';
+import { esc, icon, sheet, toast, confirmSheet, lineChart, barChart, num, bar } from './ui.js';
 import { todayRankCard } from './views-rank.js';
 import { progressDietCard } from './views-diet.js';
 
 view('progress', r => {
-  const tab = r.params.tab || ui.progTab; ui.progTab = tab;
-  const tabs = [['body', 'Body'], ['strength', 'Strength'], ['nutrition', 'Nutrition'], ['photos', 'Photos']];
+  const tabs = [['body', 'Body'], ['strength', 'Strength'], ['photos', 'Photos']];
+  let tab = r.params.tab || ui.progTab;
+  if (!tabs.some(([k]) => k === tab)) tab = 'body';   // e.g. an old link to the removed Nutrition tab
+  ui.progTab = tab;
   const seg = `<div class="seg sticky">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-a="go" data-to="progress?tab=${k}">${l}</button>`).join('')}</div>`;
-  const body = { body: bodyTab, strength: strengthTab, nutrition: nutritionTab, photos: photosTab }[tab]();
+  const body = { body: bodyTab, strength: strengthTab, photos: photosTab }[tab]();
   return { title: 'Progress', eyebrow: 'Stronger · leaner · defined', tab: 'progress', html: seg + body, mount: tab === 'photos' ? loadPhotos : null };
 });
 
@@ -130,29 +132,6 @@ function sparkline(vals) {
   const W = 60, H = 22, lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1;
   const pts = vals.slice(-10).map((v, i, a) => `${(i / (a.length - 1)) * W},${H - 2 - ((v - lo) / r) * (H - 4)}`).join(' ');
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-}
-
-// ---------------------------------------------------------------- nutrition
-function nutritionTab() {
-  const t = todayKey(), T = store.s.targets;
-  const days = [...Array(14)].map((_, i) => addDays(t, i - 13));
-  const tot = days.map(k => ({ k, ...totals(foodOn(k)), n: foodOn(k).length }));
-  const lab = k => ['S', 'M', 'T', 'W', 'T', 'F', 'S'][parseKey(k).getDay()];
-  const logged = tot.filter(d => d.n > 0 && d.k !== t);
-  const avg = f => logged.length ? logged.reduce((a, d) => a + d[f], 0) / logged.length : 0;
-  const pHit = logged.filter(d => d.p >= T.protein * 0.9).length;
-  const water = days.map(k => store.s.days[k]?.water || 0).filter(Boolean);
-  const steps = days.map(k => store.s.days[k]?.steps || 0).filter(Boolean);
-  const sleep = days.map(k => store.s.days[k]?.sleep || 0).filter(Boolean);
-  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-  return `<div class="card"><div class="card-h"><h3>Calories · 14 days</h3><span class="muted small">line = target</span></div>
-    ${barChart({ bars: tot.map(d => ({ label: lab(d.k), v: d.kcal, dim: d.k === t, color: d.kcal > T.kcal * 1.08 ? 'var(--warn)' : 'var(--accent)' })), target: T.kcal, unit: ' kcal' })}
-    <div class="stats3 mt-s"><div><span class="muted small">Avg kcal</span><b class="tnum">${fmt(avg('kcal'))}</b></div><div><span class="muted small">Days logged</span><b class="tnum">${logged.length}/13</b></div><div><span class="muted small">Avg vs target</span><b class="tnum">${logged.length ? (avg('kcal') - T.kcal > 0 ? '+' : '') + fmt(avg('kcal') - T.kcal) : '–'}</b></div></div></div>
-  <div class="card"><div class="card-h"><h3>Protein · 14 days</h3><span class="muted small">${T.protein} g target</span></div>
-    ${barChart({ bars: tot.map(d => ({ label: lab(d.k), v: d.p, dim: d.k === t, color: 'var(--protein)' })), target: T.protein, unit: ' g' })}
-    <div class="stats3 mt-s"><div><span class="muted small">Avg protein</span><b class="tnum">${fmt(avg('p'))} g</b></div><div><span class="muted small">Days ≥90%</span><b class="tnum">${pHit}/${logged.length}</b></div><div><span class="muted small">Avg fibre</span><b class="tnum">${num(avg('fib'))} g</b></div></div></div>
-  <div class="card"><h3>Lifestyle averages · 14 days</h3>
-    <div class="stats3 mt-s"><div><span class="muted small">Water</span><b class="tnum">${water.length ? num(mean(water) / 1000, 1) + ' L' : '–'}</b></div><div><span class="muted small">Steps</span><b class="tnum">${steps.length ? fmt(mean(steps)) : '–'}</b></div><div><span class="muted small">Sleep</span><b class="tnum">${sleep.length ? num(mean(sleep), 1) + ' h' : '–'}</b></div></div></div>`;
 }
 
 // ---------------------------------------------------------------- photos

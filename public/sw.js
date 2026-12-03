@@ -1,5 +1,5 @@
 // Service worker: offline app shell + exercise photos. API calls always go to the network.
-const VERSION = 'recomp-v19';
+const VERSION = 'recomp-v20';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/core.js', './js/store.js', './js/ui.js', './js/data-plan.js', './js/data-foods.js', './js/data-exercises.js', './js/data-common.js', './js/nutrients.js', './js/energy.js', './js/views-setup.js', './js/programmes.js', './js/views-recal.js',
   './js/rank.js', './js/views-rank.js', './js/data-standards.js', './js/diet.js', './js/views-diet.js',
